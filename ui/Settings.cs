@@ -245,7 +245,7 @@ internal sealed class ConfigWindow {
             (s.Group+" "+s.Title+" "+s.Key+" "+s.Help).ToLowerInvariant().Contains(q))&&
             (changed.IsChecked!=true||Draft.V[s.Key]!=defaults.V[s.Key])).ToList();
         if(q.Length==0&&cat=="Quick tuning"){
-            Info("3x and 4x DLSS in this preview use an optional third-party extension. Compare profiles using base FPS.");
+            Info("3x and 4x DLSS use an optional third-party extension. Compare profiles using base FPS.");
             var order="pipeline frame_generation frame_generator mfg upscaler upscaler_mode resolution texture_detail draw_scale crowd_density traffic_density frame_rate overlay".Split(' ');
             all=all.OrderBy(s=>Array.IndexOf(order,s.Key)).ToList();
         }

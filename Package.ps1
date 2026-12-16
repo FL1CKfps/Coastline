@@ -15,7 +15,7 @@ try {
             if ($encoding.GetString($data) -match '(?i)[a-z]:\\Users\\') { throw "User-specific build path in $path. Use a neutral build directory." }
         }
     }
-    $portable = Join-Path $PSScriptRoot 'dist\Coastline-1.2.0-win-x64.zip'
+    $portable = Join-Path $PSScriptRoot 'dist\Coastline-win-x64.zip'
     $stream = [IO.File]::Open($portable, [IO.FileMode]::Create)
     try {
         $zip = [IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create)

@@ -7,8 +7,8 @@ Clear targets 1080p output with DLSS Performance and no added sharpening. Speed 
 Keep the Engine folder next to the launcher. Only use trusted files. First setup needs internet access and a writable folder. This package contains no game files.
 
 Setup and troubleshooting
-https://github.com/FL1CKfps/Coastline/blob/v1.2.0-preview.1/docs/setup.md
+https://github.com/FL1CKfps/Coastline/blob/v1.2.0/docs/setup.md
 
 Source, matching changes and credits
-https://github.com/FL1CKfps/Coastline/releases/tag/v1.2.0-preview.1
-https://github.com/FL1CKfps/Coastline/blob/v1.2.0-preview.1/CREDITS.md
+https://github.com/FL1CKfps/Coastline/releases/tag/v1.2.0
+https://github.com/FL1CKfps/Coastline/blob/v1.2.0/CREDITS.md

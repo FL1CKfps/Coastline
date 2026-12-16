@@ -18,6 +18,13 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
+[assembly: AssemblyTitle("Coastline")]
+[assembly: AssemblyDescription("Coastline for Windows x64")]
+[assembly: AssemblyProduct("Coastline")]
+[assembly: AssemblyCompany("Coastline contributors")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
+
 internal sealed class RunStats {
     internal readonly List<double> Samples=new List<double>();
     static readonly Regex Frames=new Regex(@"larp_gpu::host:\s*(\d+(?:\.\d+)?) fps, [\d.]+ ms/frame .*?, (\d+) draws/frame",RegexOptions.CultureInvariant);

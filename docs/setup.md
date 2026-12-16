@@ -2,7 +2,7 @@
 
 ## Windows download
 
-Use the [Windows installer](https://github.com/FL1CKfps/Coastline/releases/download/v1.2.0-preview.1/Coastline-Setup-1.2.0.exe) for a Start menu shortcut and an uninstall entry. It installs for the current user under `%LOCALAPPDATA%\Programs\Coastline`. Alternatively, extract the [Windows x64 ZIP](https://github.com/FL1CKfps/Coastline/releases/download/v1.2.0-preview.1/Coastline-1.2.0-win-x64.zip) into a new writable folder. The source archives are for developers.
+Use the [Windows installer](https://github.com/FL1CKfps/Coastline/releases/download/v1.2.0/Coastline-Setup.exe) for a Start menu shortcut and an uninstall entry. It installs for the current user under `%LOCALAPPDATA%\Programs\Coastline`. Alternatively, extract the [Windows x64 ZIP](https://github.com/FL1CKfps/Coastline/releases/download/v1.2.0/Coastline-win-x64.zip) into a new writable folder. The source archives are for developers.
 
 - Windows 10 or 11 x64 with .NET Framework 4.8 and an x86-64-v3 CPU with AVX2.
 - A Direct3D 12 driver with enhanced barriers, Shader Model 6.6, Resource Binding Tier 3, 32-lane waves and hardware ray tracing. The defaults target RTX laptops. Other configurations need testing.
@@ -22,7 +22,7 @@ After setup select **Locate game**, pick the executable, then **Launch game**. T
 | Balanced | 720p | DLSS Quality | One level down |
 | Detail | 936p | DLSS Balanced | Full |
 
-**Settings → Quick tuning** controls pipeline startup, output size, upscaling, frame generation and scene density. Frame generation starts off. Choose 2× on supported hardware or review optional dependencies before enabling 3× or 4×. Experimental extensions can affect stability or introduce artifacts. The preview uses an optional third-party module for higher DLSS multipliers. Some settings need a restart.
+**Settings → Quick tuning** controls pipeline startup, output size, upscaling, frame generation and scene density. Frame generation starts off. Choose 2× on supported hardware or review optional dependencies before enabling 3× or 4×. Experimental extensions can affect stability or introduce artifacts. Coastline uses an optional third-party module for higher DLSS multipliers. Some settings need a restart.
 
 **Scene first** allows pending pipelines to compile in the background after the initial render phases are ready. A cold cache can still cause pauses. **Lazy** uses selective preloading. **Wait for history** also queues prior draws. **Full library** waits for the broader queue and may take a long time.
 

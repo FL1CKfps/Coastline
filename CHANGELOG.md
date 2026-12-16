@@ -1,6 +1,6 @@
 # Coastline releases
 
-## 1.2.0 Preview 1 · December 17, 2026
+## 1.2.0 · December 17, 2026
 
 First public Windows x64 release.
 
