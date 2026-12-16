@@ -7,7 +7,7 @@ try {
     & .\out\CoastlineTest.exe --check-ui
     if ($LASTEXITCODE) { throw 'UI checks failed.' }
     New-Item -ItemType Directory -Force dist | Out-Null
-    $files = @('out\Coastline.exe','out\Engine\CoastlineCore.exe','LICENSE','CREDITS.md','START-HERE.txt')
+    $files = @('out\Coastline.exe','out\Engine\CoastlineCore.exe','LICENSE','CREDITS.md','THIRD-PARTY.txt','START-HERE.txt')
     foreach ($path in $files) {
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing $path" }
         $data = [IO.File]::ReadAllBytes((Resolve-Path $path).Path)
