@@ -1,0 +1,14 @@
+Coastline 1.2 for Windows x64
+
+Open Coastline.exe and select Set up files. Review the components and let the download finish. Select Locate game, choose game_scarlett_master.exe in your existing installation, then click Launch game.
+
+Clear targets 1080p output with DLSS Performance and no added sharpening. Speed targets 720p output. Both start with frame generation off. The included README and benchmark notes on GitHub show the internal sizes we measured.
+
+Keep the Engine folder next to the launcher. Only use trusted files. First setup needs internet access and a writable folder. This package contains no game files.
+
+Setup and troubleshooting
+https://github.com/FL1CKfps/Coastline/blob/v1.2.0-preview.1/docs/setup.md
+
+Source, matching changes and credits
+https://github.com/FL1CKfps/Coastline/releases/tag/v1.2.0-preview.1
+https://github.com/FL1CKfps/Coastline/blob/v1.2.0-preview.1/CREDITS.md

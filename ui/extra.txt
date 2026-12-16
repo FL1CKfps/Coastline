@@ -1,0 +1,37 @@
+Runtime|pipeline|Shader startup|Scene first|Scene first;Lazy;Wait for history;Full library|Scene first gives live requests priority. Lazy follows upstream. Wait for history warms prior draws and compute. Full library may take hours.
+Runtime|console|Console profile|series-s|series-s;series-x|Series S targets lower memory. Series X increases scene complexity.
+Runtime|overlay|Performance overlay|on|off;on|Show frame time, generated and base FPS, memory and GPU pressure in the game.
+Runtime|banner|Shader progress|on|off;on|Show pipeline compilation progress during and after loading.
+Runtime|async|Async compute|on|off;on|Schedule eligible compute work on its own queue.
+Runtime|cpu_workers|Recording threads|Auto|Auto;5;6;7;8|Number of threads recording graphics work.
+Runtime|boot_workers|Startup compiler workers|Auto|Auto;2;3;4;5;6;7;8|Higher values use more memory. Auto sizes the queue to available resources.
+Runtime|play_workers|Background workers|Auto|Auto;1;2;3;4|Limit background compilation while playing. Current draws have priority.
+Runtime|bias|GPU mip bias|Auto|Auto;-2;-1.5;-1;-0.75;-0.5;-0.25;0;0.25;0.5;1;1.5;2|Negative bias sharpens texture sampling but can add shimmer.
+Runtime|stream_budget|Streaming target (MiB)|Auto|Auto;1024;1280;1536;1792;2048;2304;2560;2816;3072;3584;4096;4608;5120;6144|Category target for textures and geometry. Auto is based on the adapter.
+Runtime|card_budget|VRAM cap (MiB)|Auto|Auto;3072;3584;3840;4096;4352;4480;4608;4736;4864;4992;5120;5632;6144|A lower ceiling can reserve room for Windows. The active DXGI limit still applies.
+Runtime|kept|Spare mip cache (MiB)|Auto|Auto;0;16;32;64;128;192;256;384;512;768;1024|Keeps recently released texture levels to reduce reloads. Uses VRAM.
+Runtime|storage|DirectStorage limit (GiB)|16|0;2;4;8;16;24;32;64;128;256|Disk cache for decoded reads. Zero disables it. Stored in the private cache.
+Runtime|dred|GPU crash diagnostics|off|off;on|Enable D3D12 device removal diagnostics for troubleshooting.
+Display|ultrawide|Ultrawide support|off|off;on|Use the compatibility layer's wide-screen support.
+Display|vsync|VSync|off|off;on|Synchronize presentation to the display refresh.
+Display|tearing|Allow tearing|on|off;on|Permit tearing when vertical sync is off.
+Upscaling|preset|DLSS preset|Auto|Auto;M;L;K;J;E;D;C;B;A|The NVIDIA runtime may substitute a supported preset.
+Upscaling|int8|DLSS INT8 extension|off|off;auto-precision;auto-performance;m-int8;m-perf;l-int8;l-perf|Optional third-party accelerator. Experimental mode for compatible configurations.
+Upscaling|mfg|DLSS multi-frame extension|Auto|Auto;off;on|Auto uses the optional third-party module for 3x or 4x DLSS. Hardware support varies. Higher multipliers do not increase base FPS.
+Game|intro|Skip intro|on|off;on|Skip introductory splash screens.
+Game|language|Game language|auto|auto;en-US;fr-FR;de-DE;it-IT;es-ES;es-MX;pt-BR;pt-PT;ru-RU;pl-PL;ko-KR;zh-CN;zh-TW|Requires matching installed language files.
+Game|minimize|Minimize on launch|off|off;on|Keep the launcher in the taskbar during play.
+Game|weather|Weather correction|off|off;on|Enable the runtime's weather adjustment.
+Game|rain|Rain correction at startup|off|off;on|Apply the startup rain correction.
+Game|native_mods|Load native mods|off|off;on|Allow compatible native plugins from the separate Coastline mods directory. Only enable for trusted files.
+Game|backup|Backup saves before play|on|off;on|Keep a small rolling archive of Coastline saves. No game assets are included.
+Controller|ds|PlayStation input|Auto|Auto;Native;SDL|Select the DualSense transport.
+Controller|ds_triggers|Adaptive triggers|on|off;on|Enable controller trigger effects.
+Controller|strength|Trigger strength|strong|off;weak;medium;strong|Set DualSense trigger resistance.
+Controller|lightbar|Light bar|dynamic|dynamic;off;#00FFFF;#FF8000;#FF0080;#FFFFFF;#4055FF|Use the game's light bar effects or a fixed color.
+Controller|haptics|Haptic feedback|on|off;on|Allow supported controller vibration effects.
+Runtime|ram_floor|Physical RAM reserve (MiB)|1536|Auto;512;768;1024;1280;1536;1792;2048;2560;3072|Stop creating optional GPU mirrors when free physical RAM is low. Auto uses the upstream policy.
+Runtime|preload|Graphics pipeline retention|drawn|Auto;drawn;shadows;all;off|Drawn keeps previously used graphics pipelines. Higher retention increases RAM usage.
+Runtime|shed|Release compiled shader data|on|off;on|Drop redundant translated shader data after warmup. The disk cache remains.
+Runtime|wait_draws|Wait for late geometry|off|off;on|Wait for geometry shaders on first use instead of letting late geometry appear later. Can increase startup stutter.
+Runtime|prediction|Learned shader prefetch|on|off;on|Use the prior session's shader files to warm a bounded amount of the Windows file cache.

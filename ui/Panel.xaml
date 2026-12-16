@@ -1,0 +1,54 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Coastline  /  Settings" Height="725" Width="965" MinWidth="760" MinHeight="530" Background="#0E141D" Foreground="#EDF6FA" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner" TextOptions.TextFormattingMode="Display">
+ <Window.Resources>
+  <Style TargetType="Button"><Setter Property="Background" Value="#253245"/><Setter Property="Foreground" Value="#DFEBF9"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Height" Value="36"/><Setter Property="Margin" Value="0,0,8,0"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="7" Padding="15,0">
+     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/></Border>
+     <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.78"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#C0D1E0"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+    <Border x:Name="B" Padding="13,8" Margin="0,1" Background="Transparent" CornerRadius="7"><ContentPresenter/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#213242"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="#173F41"/><Setter Property="Foreground" Value="#74E8D3"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="TextBox"><Setter Property="Padding" Value="9,5"/><Setter Property="Background" Value="#1B2838"/><Setter Property="Foreground" Value="#EAF5FA"/><Setter Property="BorderBrush" Value="#354559"/><Setter Property="CaretBrush" Value="#6DE6CC"/></Style>
+  <Style TargetType="ComboBoxItem"><Setter Property="Padding" Value="10,5"/><Setter Property="Background" Value="#F2F6F9"/><Setter Property="Foreground" Value="#112332"/></Style>
+  <Style TargetType="ComboBox">
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+    <Grid><ToggleButton x:Name="Toggle" Focusable="False" Cursor="Hand" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+     <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+      <Border x:Name="B" CornerRadius="6" BorderThickness="1" BorderBrush="#35475B" Background="#1C2938"><Path Data="M0,0 L5,5 10,0" Stroke="#BBD1DE" StrokeThickness="1.6" Margin="0,0,13,0" VerticalAlignment="Center" HorizontalAlignment="Right"/></Border>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#6BE5CC"/></Trigger></ControlTemplate.Triggers>
+     </ControlTemplate></ToggleButton.Template>
+    </ToggleButton>
+    <ContentPresenter IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,25,0" TextElement.Foreground="#E7F1FA" Content="{TemplateBinding SelectionBoxItem}"/>
+    <Popup Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Placement="Bottom" Focusable="False">
+     <Border Background="#F2F6F9" CornerRadius="6" Padding="3" MinWidth="{TemplateBinding ActualWidth}"><ScrollViewer MaxHeight="265" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border>
+    </Popup></Grid>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Grid Background="#0E141D" Margin="22,15,22,19">
+  <Grid.RowDefinitions><RowDefinition Height="67"/><RowDefinition/><RowDefinition Height="62"/></Grid.RowDefinitions>
+  <DockPanel>
+   <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
+    <CheckBox Name="Modified" Content="Changed only" VerticalContentAlignment="Center" VerticalAlignment="Center" Foreground="#CDDDED" Margin="0,0,22,0"/>
+    <Grid Width="229"><TextBox Name="Search" Height="35"/><TextBlock Name="Hint" Text="Search every setting" IsHitTestVisible="False" VerticalAlignment="Center" Margin="11,0,0,0" Foreground="#98AEC2"/></Grid>
+   </StackPanel>
+   <StackPanel VerticalAlignment="Center"><TextBlock Name="Heading" FontSize="24" FontWeight="SemiBold" Text="Settings"/><TextBlock Name="Count" Margin="0,3,0,0" Foreground="#91ABBF" FontSize="12"/></StackPanel>
+  </DockPanel>
+  <Grid Grid.Row="1" Margin="0,11,0,0">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="167"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <ListBox Name="Categories" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+   <Border Grid.Column="1" CornerRadius="11" Background="#141E2A" Margin="16,0,0,0" Padding="16,5,5,5">
+    <ScrollViewer Name="Scroll" VerticalScrollBarVisibility="Auto"><StackPanel Name="Rows" Margin="0,0,14,0"/></ScrollViewer>
+   </Border>
+  </Grid>
+  <DockPanel Grid.Row="2" VerticalAlignment="Bottom">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Name="Cancel" Content="Cancel" IsCancel="True"/><Button Name="Save" Content="Save profile" Background="#72EAD1" FontWeight="SemiBold" Foreground="#0B2727" Margin="0"/></StackPanel>
+   <StackPanel Orientation="Horizontal"><Button Name="Reset" Content="Reset profile"/><Button Name="Import" Content="Import"/><Button Name="Export" Content="Export"/></StackPanel>
+  </DockPanel>
+ </Grid>
+</Window>

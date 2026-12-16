@@ -1,0 +1,23 @@
+name: Windows checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test the offline launcher
+        shell: pwsh
+        run: |
+          .\BuildUI.ps1
+          .\out\CoastlineTest.exe --check-ui
+          if ($LASTEXITCODE) { throw "UI checks failed" }
+          .\VerifyReports.ps1
+      - name: Check the pinned runtime patch twice
+        shell: pwsh
+        run: |
+          .\Prepare.ps1
+          .\Prepare.ps1

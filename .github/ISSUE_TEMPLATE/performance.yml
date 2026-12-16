@@ -1,0 +1,30 @@
+name: Performance and image quality
+description: Share a repeatable base FPS or image quality result
+title: "[Performance] "
+body:
+  - type: input
+    id: machine
+    attributes:
+      label: GPU, VRAM, CPU, RAM and driver
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Coastline version and profile
+    validations:
+      required: true
+  - type: input
+    id: resolution
+    attributes:
+      label: Internal render size, output size and upscaler
+      placeholder: "960 × 544 to 1920 × 1080, DLSS Performance"
+    validations:
+      required: true
+  - type: textarea
+    id: run
+    attributes:
+      label: Route, settings and results
+      description: Include cache state, adaptive memory, frame generation, base FPS, texture setting, VRAM budget and any visible artifacts. Omit personal paths and files.
+    validations:
+      required: true

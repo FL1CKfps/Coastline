@@ -1,0 +1,421 @@
+diff --git a/apps/larp/Cargo.toml b/apps/larp/Cargo.toml
+index 6a4f21e097d7960ba8a958c8cdd023beed049d59..a645ae5a56cdd212d25b71c7340ee29d04598bac 100644
+--- a/apps/larp/Cargo.toml
++++ b/apps/larp/Cargo.toml
+@@ -8,7 +8,7 @@ license.workspace = true
+ publish.workspace = true
+ 
+ [[bin]]
+-name = "vodka"
++name = "CoastlineCore"
+ path = "src/main.rs"
+ 
+ [dependencies]
+diff --git a/apps/larp/src/main.rs b/apps/larp/src/main.rs
+index b1b73844d83fb0953e7360ca36162f5cf0c07dd0..727f0ff362b480c1975fddac15fc46cb1772d127 100644
+--- a/apps/larp/src/main.rs
++++ b/apps/larp/src/main.rs
+@@ -78,9 +78,9 @@ static BUILD_ID: &str = concat!("VODKA-BUILD-ID:", env!("VODKA_BUILD_ID"), ";");
+ 
+ #[derive(Parser)]
+ #[command(
+-    name = "vodka",
++    name = "CoastlineCore",
+     version,
+-    about = "VODKA — Run an Xbox Series title natively on Windows"
++    about = "Coastline Core 1.1 / Direct3D 12 renderer"
+ )]
+ struct Cli {
+     #[command(subcommand)]
+@@ -278,7 +278,7 @@ fn main() -> Result<()> {
+     tracing::info!(
+         version = env!("CARGO_PKG_VERSION"),
+         build = std::hint::black_box(BUILD_ID),
+-        "vodka build"
++        "Coastline build"
+     );
+     larp_tracy::thread_name("larp-main");
+     larp_tracy::wait_for_profiler();
+diff --git a/apps/larp/src/translate/prepare.rs b/apps/larp/src/translate/prepare.rs
+index c32caa5a0243fe200daacf2cb38ee5f5b08594f0..87f25de620362f856858e89f9ea99064f91081d5 100644
+--- a/apps/larp/src/translate/prepare.rs
++++ b/apps/larp/src/translate/prepare.rs
+@@ -607,7 +607,7 @@ mod tests {
+     #[test]
+     fn fast_requires_hardware_settings_without_creating_a_pipeline_device() {
+         let unused = || -> Result<(), String> { panic!("Fast requested pipeline validation") };
+-        let message = "VODKA could not initialize Direct3D 12 (0x80004005).";
++        let message = "Coastline could not initialize Direct3D 12 (0x80004005).";
+         let error = preparation_device(PrepareMode::Fast, || Err(message), unused).unwrap_err();
+         assert_eq!(error.to_string(), message);
+         assert_eq!(preparation_device(PrepareMode::Fast, || Ok(()), unused).unwrap(), None);
+diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
+index 5397bcf8f38812a32ca2f6db65f50a1cdb443efa..6bc8bbf0723c0e031a205d6ac6f7aba1b9227f54 100644
+--- a/crates/larp-game/src/settings.rs
++++ b/crates/larp-game/src/settings.rs
+@@ -652,7 +652,7 @@ pub const SETTINGS: &[Setting] = &[
+         key: "frame_generator",
+         page: Page::Picture,
+         label: "Frame generator",
+-        about: "What generates the pictures between the title's frames: NVIDIA DLSS frame generation (Streamline; RTX 40/50 or MFG-Unlocker), AMD FSR (2x on any card), or Intel XeSS (2x on NVIDIA/AMD, 2x-4x on Intel Arc; libxess_fg.dll + libxell.dll in xess\\ beside vodka.exe; takes effect on restart).",
++        about: "What generates the pictures between the title's frames: NVIDIA DLSS frame generation (Streamline; RTX 40/50 or MFG-Unlocker), AMD FSR (2x on any card), or Intel XeSS (2x on NVIDIA/AMD, 2x-4x on Intel Arc; libxess_fg.dll + libxell.dll in xess\\ beside CoastlineCore.exe; takes effect on restart).",
+         target: Target::FrameGenerator,
+         choices: &[c("dlss", 1.0), c("fsr", 2.0), c("xess", 3.0)],
+         when: When::Now,
+diff --git a/crates/larp-gpu/src/cardmem.rs b/crates/larp-gpu/src/cardmem.rs
+index 5946e35a8e58101cde32a2628e53872f3178cc67..4eb9b7f9229d491e8226192469cbc6924982ff76 100644
+--- a/crates/larp-gpu/src/cardmem.rs
++++ b/crates/larp-gpu/src/cardmem.rs
+@@ -49,6 +49,14 @@ use std::time::{Duration, Instant};
+ use crate::hostmem::Pool;
+ 
+ pub(crate) mod placeline;
++mod coastline;
++
++// Coastline 1.0, 2026-12-16. The control run isolates changes at equal settings.
++static COAST: std::sync::LazyLock<bool> = std::sync::LazyLock::new(||
++    std::env::var("COASTLINE_CONTROL").as_deref() != Ok("1"));
++static NEAR_COOLDOWN: AtomicU64 = AtomicU64::new(120);
++static DEFERRED: AtomicU64 = AtomicU64::new(0);
++static SKIPPED_SCANS: AtomicU64 = AtomicU64::new(0);
+ 
+ /// What may be done with a pool's memory when the use nears the target
+ /// (module comment), in the order it is done.
+@@ -169,6 +177,7 @@ const HELD: Duration = Duration::from_millis(50);
+ /// The last look at the system: the frame and the time of it, what it
+ /// gave, and the bytes of the streamed textures' heaps then.
+ struct Look {
++    coast: coastline::Governor,
+     frame: u64,
+     at: Option<Instant>,
+     figures: Option<Figures>,
+@@ -176,7 +185,7 @@ struct Look {
+     placed: u64,
+ }
+ 
+-static LOOK: Mutex<Look> = Mutex::new(Look { frame: 0, at: None, figures: None, heaps: 0, placed: 0 });
++static LOOK: Mutex<Look> = Mutex::new(Look { coast: coastline::Governor::NEW, frame: 0, at: None, figures: None, heaps: 0, placed: 0 });
+ 
+ /// The figures of this frame and the streamed textures' heaps' bytes at the
+ /// look that gave them, plus copies admitted since. Ask the system on the
+@@ -193,6 +202,9 @@ fn refresh_look(l: &mut Look) {
+         return;
+     }
+     l.figures = fresh_figures();
++    if *COAST && let Some(f) = l.figures {
++        l.coast.sample(frame, f.budget, f.used, crate::hostmem::card_copies());
++    }
+     l.heaps = crate::texheap::bytes().map_or(0, |[heaps, _]| heaps);
+     l.placed = 0;
+     (l.frame, l.at) = (frame, Some(Instant::now()));
+@@ -262,7 +274,8 @@ pub fn texture_drop() -> u32 {
+ /// (LarpCity PR #5691.)
+ pub fn band_drop(band: u32) -> u32 {
+     BAND_CALLS.fetch_add(1, Relaxed);
+-    texture_drop().max(adaptive_drop(PRESSURE_LEVEL.load(Relaxed) as u32, band))
++    let adaptive = adaptive_drop(PRESSURE_LEVEL.load(Relaxed) as u32, band);
++    texture_drop().max(coastline::detail(adaptive, NEAR_COOLDOWN.load(Relaxed) == 0, band))
+ }
+ 
+ /// Bands chosen since the start, for the pressure's periodic line.
+@@ -477,6 +490,19 @@ pub(crate) fn pressure_tick(frame: u64) {
+     let card_floor = card.as_ref().map_or(0, Figures::pressure_floor);
+     let pool_milli = if budget == 0 { 0 } else { (u128::from(used) * 1000 / u128::from(budget)) as u64 };
+     let shortage = shortage(refused, delta.space, budget, next_budget);
++    let cooldown = if *COAST && let Some(f) = card {
++        coastline::near_guard(NEAR_COOLDOWN.load(Relaxed) as u32, f.budget, f.used, refused > 0, pool_milli)
++    } else { 120 };
++    NEAR_COOLDOWN.store(u64::from(cooldown), Relaxed);
++    if frame.is_multiple_of(120) {
++        if let Some(f) = card {
++            let (copies_mib, cap_mib) = LOOK.lock().unwrap_or_else(std::sync::PoisonError::into_inner).coast.stats();
++            tracing::info!(active = *COAST, card_mb = f.used >> 20, budget_mb = f.budget >> 20,
++                copies_mib, cap_mib, near = cooldown == 0, level = p.level,
++                deferred = DEFERRED.swap(0, Relaxed), scans_saved = SKIPPED_SCANS.swap(0, Relaxed),
++                "coastline memory");
++        }
++    }
+     if let Some(level) = p.step(Sample { refused: shortage, pool_milli, card_floor }) {
+         PRESSURE_LEVEL.store(u64::from(level), Relaxed);
+         tracing::info!(
+@@ -641,13 +667,17 @@ fn fits_growth(target: u64, used: u64, placed: u64, grown: u64, bytes: u64) -> b
+ /// fifth is theirs.
+ /// With no figures, it may. What was allowed since the frame's look is
+ /// counted with the use: a load makes many copies between two looks.
+-pub(crate) fn may_place(bytes: u64) -> bool {
++pub(crate) fn may_place(bytes: u64, hot: bool) -> bool {
+     let mut look = LOOK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+     refresh_look(&mut look);
+     let Some(f) = look.figures else { return true };
+     if bytes > placement_room_since(f, look.placed, upscaler_on()) {
+         return false;
+     }
++    if bytes > look.coast.remaining(look.placed, hot) {
++        DEFERRED.fetch_add(1, Relaxed);
++        return false;
++    }
+     look.placed += bytes;
+     true
+ }
+@@ -695,7 +725,7 @@ pub(crate) fn compaction_threshold_for(f: Figures, upscaler: bool) -> u64 {
+ fn placement_room() -> u64 {
+     let mut look = LOOK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+     refresh_look(&mut look);
+-    look.figures.map_or(0, |f| placement_room_since(f, look.placed, upscaler_on()))
++    look.figures.map_or(0, |f| placement_room_since(f, look.placed, upscaler_on()).min(look.coast.remaining(look.placed, true)))
+ }
+ 
+ /// Whether the host copies of the title's alias pool share memory as the
+diff --git a/crates/larp-gpu/src/cardmem/placeline.rs b/crates/larp-gpu/src/cardmem/placeline.rs
+index e652b4d1312c59133d8fbe5958c9eea48e5a023b..f6bf5ed2efdd8571eb98d6e52e25591fba02a26f 100644
+--- a/crates/larp-gpu/src/cardmem/placeline.rs
++++ b/crates/larp-gpu/src/cardmem/placeline.rs
+@@ -87,6 +87,17 @@ pub(crate) fn mover() {
+         return;
+     }
+ 
++    // Coastline, 2026-12-16. A relocation takes at least one 64 KiB page.
++    // When blocked, avoid upgrading and dropping every Arc under the submission
++    // lock. Periodically prune dead weak refs even during prolonged pressure.
++    let headroom = super::placement_room();
++    if *super::COAST && headroom < (1 << 16) {
++        super::SKIPPED_SCANS.fetch_add(1, Relaxed);
++        if frame.is_multiple_of(64) {
++            SPILLS.lock().unwrap_or_else(|e| e.into_inner()).retain(|w| w.strong_count() != 0);
++        }
++        return;
++    }
+     let candidates: Vec<_> = {
+         let mut spills = SPILLS.lock().unwrap_or_else(|e| e.into_inner());
+         let mut candidates = Vec::new();
+@@ -107,7 +118,7 @@ pub(crate) fn mover() {
+         return;
+     }
+ 
+-    let headroom = super::placement_room();
++
+     let mut room = headroom.min(PER_FRAME);
+     let mut moved = 0;
+     for copy in candidates {
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index e13ecb66a95434c13b9c3a74d58c49233b2b9ea9..ee5b07dcb3a178432101618086ee841d6e7bfead 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -2104,8 +2104,8 @@ impl DeviceFailure {
+         match self.error.code().0 as u32 {
+             0x887e_0003 => "The D3D12 SDK version configuration of the host exe is invalid. (0x887E0003)".into(),
+             0x887a_0004 if self.missing_barriers =>
+-                "VODKA requires Direct3D 12 enhanced barriers (0x887A0004).".into(),
+-            code => format!("VODKA could not initialize Direct3D 12 (0x{code:08X})."),
++                "Coastline requires Direct3D 12 enhanced barriers (0x887A0004).".into(),
++            code => format!("Coastline could not initialize Direct3D 12 (0x{code:08X})."),
+         }
+     }
+ }
+@@ -2147,15 +2147,15 @@ mod device_startup_tests {
+         let slot = OnceLock::<Result<(), String>>::new();
+         assert!(initialize_once(&slot, || Err(failure(0x8000_4005))).ok().is_none());
+         let required = initialize_once(&slot, || panic!("retried failed device creation"));
+-        assert_eq!(required, Err("VODKA could not initialize Direct3D 12 (0x80004005)."));
++        assert_eq!(required, Err("Coastline could not initialize Direct3D 12 (0x80004005)."));
+     }
+ 
+     #[test]
+     fn only_the_feature_check_diagnoses_missing_barriers() {
+         let mut unsupported = failure(0x887a_0004);
+-        assert_eq!(unsupported.startup_message(), "VODKA could not initialize Direct3D 12 (0x887A0004).");
++        assert_eq!(unsupported.startup_message(), "Coastline could not initialize Direct3D 12 (0x887A0004).");
+         unsupported.missing_barriers = true;
+-        assert_eq!(unsupported.startup_message(), "VODKA requires Direct3D 12 enhanced barriers (0x887A0004).");
++        assert_eq!(unsupported.startup_message(), "Coastline requires Direct3D 12 enhanced barriers (0x887A0004).");
+         assert_eq!(
+             failure(0x887e_0003).startup_message(),
+             "The D3D12 SDK version configuration of the host exe is invalid. (0x887E0003)"
+diff --git a/crates/larp-gpu/src/hostmem.rs b/crates/larp-gpu/src/hostmem.rs
+index b3d657295840790f4b6a390147dd6b74ed90d0a2..5af855b7ad7eea6b7aec8a0fe5c45aa7a0b57712 100644
+--- a/crates/larp-gpu/src/hostmem.rs
++++ b/crates/larp-gpu/src/hostmem.rs
+@@ -168,6 +168,11 @@ static BYTES: [[AtomicU64; 2]; N] = [const { [const { AtomicU64::new(0) }; 2] };
+ /// `crate::heaps`' heaps by place, and the bytes of their pieces taken.
+ static HEAPS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+ static IN_HEAPS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
++// Coastline, 2026-12-16. An atomic read without taking the allocator lock.
++pub(crate) fn card_copies() -> u64 {
++    BYTES[Pool::Copies as usize][Place::Card as usize].load(Ordering::Relaxed)
++}
++
+ /// Objects that took no private data, so are not counted (said once).
+ static UNTAGGED: AtomicU64 = AtomicU64::new(0);
+ 
+diff --git a/crates/larp-gpu/src/pipeline/make.rs b/crates/larp-gpu/src/pipeline/make.rs
+index a69a783b1a54bf29b64263b0ed551e27de1faf57..1fa5c37b31300ae090b55849853f5909f3199403 100644
+--- a/crates/larp-gpu/src/pipeline/make.rs
++++ b/crates/larp-gpu/src/pipeline/make.rs
+@@ -2068,8 +2068,40 @@ fn phases_pending(listing: &AtomicBool, waiting: &AtomicU64) -> bool {
+ /// empty interval, including when the player has already pressed Start.
+ static HOLD: AtomicBool = AtomicBool::new(false);
+ 
++// Coastline 1.1, 2026-12-16. Keep the startup accounting alive until the
++// preload queue drains. After the renderer has enumerated its phases, run
++// the queue under in-world caps and leave a worker available for requests.
++// ready() already promotes actual dispatches and draws to REQUESTED.
++static SCENE_STREAMING: AtomicBool = AtomicBool::new(false);
++
++fn coast_scene_mode(lazy: bool, setting: Option<&str>, capture: bool) -> bool {
++    lazy && !capture && setting == Some("scene")
++}
++
++fn coast_bulk(held: bool, phases: bool, streaming: bool) -> bool {
++    phases || (held && !streaming)
++}
++
++#[test]
++fn coast_scene_gate_is_explicit_and_does_not_affect_capture() {
++    assert!(coast_scene_mode(true, Some("scene"), false));
++    assert!(!coast_scene_mode(false, Some("scene"), false));
++    assert!(!coast_scene_mode(true, Some("scene"), true));
++    assert!(!coast_scene_mode(true, None, false));
++    assert!(!coast_scene_mode(true, Some("lazy"), false));
++    assert!(!coast_scene_mode(true, Some("wait"), false));
++}
++
++#[test]
++fn coast_background_workers_yield_but_fenced_phases_keep_capacity() {
++    assert!(coast_bulk(true, false, false));
++    assert!(!coast_bulk(true, false, true));
++    assert!(coast_bulk(true, true, true));
++    assert!(!coast_bulk(false, false, false));
++}
++
+ pub(super) fn startup_active() -> bool {
+-    HOLD.load(Ordering::Relaxed)
++    HOLD.load(Ordering::Relaxed) && !SCENE_STREAMING.load(Ordering::Acquire)
+ }
+ 
+ fn end_startup() {
+@@ -2156,6 +2188,18 @@ pub fn wait_until_all_made() {
+     let began = Instant::now();
+     let waiting = WAITING.load(Ordering::Relaxed);
+     feeder();
++    if coast_scene_mode(lazy_pipelines(), std::env::var("COASTLINE_PIPELINES").ok().as_deref(), cfg!(feature = "replay")) {
++        // Do not shed active shaders, end prebinding or clear WAITING here.
++        // The existing progress thread owns all three drain-time operations.
++        // Graphics already seen in previous sessions and compute jobs remain
++        // on the workers. New scene requests can overtake them immediately.
++        SCENE_STREAMING.store(true, Ordering::Release);
++        set_worker_phase(&AT_PHASES, false);
++        sync_driver_compiler_priority(false);
++        tracing::info!(background = waiting, workers = in_world_worker_cap(),
++            "Coastline scene first: render phases ready, continuing preloads in background");
++        return;
++    }
+     set_worker_phase(&AT_PHASES, true);
+     sync_driver_compiler_priority(true);
+     while phases_pending(&LISTING, &WAITING) {
+@@ -3348,7 +3392,7 @@ pub(crate) fn effective_compile_slots(max_threads: usize, headroom: Option<u64>)
+ /// below-normal so stray compiles never preempt title render/audio threads.
+ /// The blob writers follow it too (`super::blobs`).
+ pub(super) fn bulk_building() -> bool {
+-    HOLD.load(Ordering::Relaxed) || AT_PHASES.load(Ordering::Relaxed)
++    coast_bulk(HOLD.load(Ordering::Relaxed), AT_PHASES.load(Ordering::Relaxed), SCENE_STREAMING.load(Ordering::Acquire))
+ }
+ 
+ /// Keeps a pipeline worker (or a blob writer, `super::blobs`) at
+diff --git a/crates/larp-gpu/src/shadow.rs b/crates/larp-gpu/src/shadow.rs
+index 3194414d54f8b8bc76f7e9783d0c0e69ea891813..5a6544ec19eea52c45940415f9540ddd8d8d06b2 100644
+--- a/crates/larp-gpu/src/shadow.rs
++++ b/crates/larp-gpu/src/shadow.rs
+@@ -322,7 +322,7 @@ pub(crate) fn card_hash_bytes(size: u64) -> u64 {
+ /// copy, if the copy is to be there: the size is at least [`CARD_LEAST`]
+ /// and below 1 GiB (the compare counts in 32 bits), and the
+ /// host has what it takes (`Host::card_ready`).
+-fn card_for(size: u64, spilled: &mut bool) -> Option<ID3D12Resource> {
++fn card_for(size: u64, hot: bool, spilled: &mut bool) -> Option<ID3D12Resource> {
+     let (least, most) = (CARD_LEAST, CARD_MOST);
+     if size < least || size >= 1 << 30 {
+         return None;
+@@ -333,7 +333,7 @@ fn card_for(size: u64, spilled: &mut bool) -> Option<ID3D12Resource> {
+     }
+     // Only while the card has room by the layer's budget
+     // (`crate::cardmem::may_place`), and [`CARD_MOST`] at most.
+-    if !crate::cardmem::may_place(size) {
++    if !crate::cardmem::may_place(size, hot) {
+         *spilled = true;
+         return None;
+     }
+@@ -432,9 +432,9 @@ pub(crate) fn race(kind: usize, what: impl FnOnce() -> String) {
+ 
+ /// A buffer of `size` bytes in the card's memory that the CPU maps, for a
+ /// window, if it is to be there ([`WINDOW_MAPPED_MOST`]).
+-fn window_mapped_for(size: u64, spilled: &mut bool) -> Option<(ID3D12Resource, *mut u8)> {
++fn window_mapped_for(size: u64, hot: bool, spilled: &mut bool) -> Option<(ID3D12Resource, *mut u8)> {
+     let host = host()?;
+-    let room = crate::cardmem::may_place(size);
++    let room = crate::cardmem::may_place(size, hot);
+     if !room || MAPPED[0].fetch_add(size, Ordering::Relaxed) + size > WINDOW_MAPPED_MOST {
+         if room {
+             MAPPED[0].fetch_sub(size, Ordering::Relaxed);
+@@ -5686,7 +5686,7 @@ fn mirrored(start: u64, len: u64, card_only: bool) -> Option<Shadow> {
+         card_only,
+         crate::host::shadow_ram_ok(),
+         make_host,
+-        || card_for(size, &mut spilled),
++        || card_for(size, card_only, &mut spilled),
+         || {
+             CARD_BYTES[0].fetch_sub(size, Ordering::Relaxed);
+         },
+@@ -6126,7 +6126,7 @@ fn heap_window_buffer(start: u64, len: u64) -> Option<(ID3D12Resource, *mut u8,
+ fn window_mirror(start: u64, len: u64, card_only: bool) -> Option<Shadow> {
+     // Mapped in the card's memory, with room (`WINDOW_MAPPED_MOST`).
+     let mut spilled = false;
+-    let mapped = window_mapped_for(len, &mut spilled);
++    let mapped = window_mapped_for(len, card_only, &mut spilled);
+     let is_mapped = mapped.is_some();
+     let (buffer, data, grid) = match mapped {
+         Some((buffer, data)) => (buffer, data, None),
+diff --git a/crates/larp-gpu/src/writers.rs b/crates/larp-gpu/src/writers.rs
+index a9f6db0e2da4d1d8ceebc89e6fbbbc13f750cd14..79f470bc614c1f679b68a734234cc6f091efcf64 100644
+--- a/crates/larp-gpu/src/writers.rs
++++ b/crates/larp-gpu/src/writers.rs
+@@ -330,7 +330,7 @@ pub(crate) fn report() {
+                 s.highest,
+                 chain(&key.0),
+                 match layers_frame(&key.0) {
+-                    Some(off) => format!(" (the layer's write, at vodka.exe+{off:#x})"),
++                    Some(off) => format!(" (the layer's write, at CoastlineCore.exe+{off:#x})"),
+                     None => String::new(),
+                 },
+                 at_words(&w.at),
+diff --git a/crates/larp-gpu/src/xess.rs b/crates/larp-gpu/src/xess.rs
+index 66582a2036007f64ced19b5e0dae3cfa14af8a81..0779e0fe1076e6ca4dbcb8b752d0fbfbcd3a3b49 100644
+--- a/crates/larp-gpu/src/xess.rs
++++ b/crates/larp-gpu/src/xess.rs
+@@ -7,8 +7,8 @@
+ //! where the dispatch stands.
+ //!
+ //! The runtime is Intel's `libxess.dll` (XeSS SDK, `xess.h`,
+-//! `xess_d3d12.h`), loaded by path from `xess\` beside `vodka.exe`,
+-//! `vodka.exe`'s own folder, or the folder `LARP_XESS_PATH` names. It runs
++//! `xess_d3d12.h`), loaded by path from `xess\` beside `CoastlineCore.exe`,
++//! `CoastlineCore.exe`'s own folder, or the folder `LARP_XESS_PATH` names. It runs
+ //! on any D3D12 card with shader model 6.4 (the DP4a path off Intel cards).
+ //!
+ //! What the SDK's guide (`xess_sr_developer_guide_english.md`) asks, and
+@@ -171,7 +171,7 @@ static SKIPPED: AtomicU64 = AtomicU64::new(0);
+ const LIBRARY: &str = "libxess.dll";
+ 
+ /// The library to load: in the folder `LARP_XESS_PATH` names; without it,
+-/// the first of `xess\` beside `vodka.exe` and `vodka.exe`'s own folder that
++/// the first of `xess\` beside `CoastlineCore.exe` and `CoastlineCore.exe`'s own folder that
+ /// holds one.
+ fn library_path() -> Result<String, String> {
+     if let Some(folder) = std::env::var("LARP_XESS_PATH").ok().filter(|p| !p.trim().is_empty()) {
+@@ -184,7 +184,7 @@ fn library_path() -> Result<String, String> {
+         .map(|folder| folder.join(LIBRARY))
+         .find(|file| file.is_file())
+         .map(|file| file.display().to_string())
+-        .ok_or_else(|| format!("Could not find {LIBRARY} beside vodka.exe or in its xess subfolder. Set LARP_XESS_PATH to the folder containing {LIBRARY}."))
++        .ok_or_else(|| format!("Could not find {LIBRARY} beside CoastlineCore.exe or in its xess subfolder. Set LARP_XESS_PATH to the folder containing {LIBRARY}."))
+ }
+ 
+ fn wide(s: &str) -> Vec<u16> {
